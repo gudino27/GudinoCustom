@@ -153,7 +153,11 @@ router.put("/reorder", authenticateUser, requireRole(['admin', 'super_admin']), 
     if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
       return res.status(400).json({ error: "Invalid employee IDs array" });
     }
-    await employeeDb.updateEmployeeOrder(employeeIds);
+    // The list is the new order: first id shown first. (Passing the whole list to
+    // updateEmployeeOrder, which takes one id, never saved anything.)
+    await employeeDb.updateEmployeeOrders(
+      employeeIds.map((id, index) => ({ id: Number(id), display_order: index + 1 }))
+    );
     res.json({ success: true, message: "Employee order updated successfully" });
   } catch (error) {
     handleError(error, "Failed to update employee order", res, 500);

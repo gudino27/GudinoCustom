@@ -5,6 +5,7 @@ import ShowroomHotspot from './ShowroomHotspot';
 import Navigation from '../ui/Navigation';
 import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
+import { useAnalytics } from '../../hooks/useAnalytics';
 
 // Lazy load Three.js viewer to reduce initial bundle size
 const ThreeShowroomViewer = lazy(() => import('./ThreeShowroomViewer'));
@@ -12,6 +13,7 @@ const ThreeShowroomViewer = lazy(() => import('./ThreeShowroomViewer'));
 // VirtualShowroom Component
 // Uses Three.js for 360 panorama viewing with material swapping
 const VirtualShowroom = () => {
+  useAnalytics('/showroom');
   const navigate = useNavigate();
   const { t, currentLanguage } = useLanguage();
 

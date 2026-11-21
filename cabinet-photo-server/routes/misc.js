@@ -341,7 +341,8 @@ router.get("/api/health", async (req, res) => {
     health.checks.dependencies = {
       status: "OK",
       express: require("express/package.json").version,
-      sharp: require("sharp/package.json").version,
+      // sharp 0.35+ does not export its package.json
+      sharp: require("sharp").versions.sharp,
     };
 
     // Set appropriate HTTP status code

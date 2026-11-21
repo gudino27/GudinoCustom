@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:22-alpine3.20 AS builder
 
 # Accept git commit as build arg for cache versioning
 ARG GIT_COMMIT=dev
@@ -9,8 +9,10 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (npm install will auto-generate package-lock.json)
-RUN npm install
+# Install the versions package-lock.json pins (it is no longer in .dockerignore),
+# so a build never picks up a newer or broken release by surprise. Not npm ci:
+# the image's npm 10 and a developer's npm 11 disagree on one optional package.
+RUN npm install --no-audit --no-fund
 
 # Copy application files
 COPY . .

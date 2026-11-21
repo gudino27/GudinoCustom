@@ -140,8 +140,8 @@ const EmployeeTimeEditor = ({ token, API_BASE, employees, t }) => {
       </div>
 
       <div className="form-group">
-        <label>{t("timeclock.editor_employee")}</label>
-        <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+        <label htmlFor="editor-employee">{t("timeclock.editor_employee")}</label>
+        <select id="editor-employee" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
           <option value="">{t("timeclock.editor_choose")}</option>
           {employees.map((employee) => (
             <option key={employee.id} value={employee.id}>
@@ -155,12 +155,12 @@ const EmployeeTimeEditor = ({ token, API_BASE, employees, t }) => {
         <>
           <div className="form-row">
             <div className="form-group">
-              <label>{t("timeclock.editor_from")}</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <label htmlFor="editor-from">{t("timeclock.editor_from")}</label>
+              <input id="editor-from" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="form-group">
-              <label>{t("timeclock.editor_to")}</label>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <label htmlFor="editor-to">{t("timeclock.editor_to")}</label>
+              <input id="editor-to" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
 

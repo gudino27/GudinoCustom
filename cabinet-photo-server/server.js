@@ -29,6 +29,7 @@ const employeesRoutes = require("./routes/employees");
 const pricingRoutes = require("./routes/pricing");
 const designsRoutes = require("./routes/designs");
 const authRoutes = require("./routes/auth");
+const passkeyRoutes = require("./routes/passkeys");
 const analyticsRoutes = require("./routes/analytics");
 const invoicesRoutes = require("./routes/invoices");
 const adminInvoicesRoutes = require("./routes/admin/invoices");
@@ -38,6 +39,7 @@ const pushTokensRoutes = require("./routes/push-tokens");
 const timeclockRoutes = require("./routes/timeclock");
 const notificationsRoutes = require("./routes/notifications");
 const { uploadHeaders } = require("./utils/safe-upload");
+const { ALLOWED_ORIGINS } = require("./utils/session-cookie");
 const adminRoutes = require("./routes/admin");
 const miscRoutes = require("./routes/misc");
 const instagramRoutes = require("./routes/instagram");
@@ -93,13 +95,7 @@ app.use(helmet({
 // CORS configuration
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "https://gudinocustom.com",
-      "https://www.gudinocustom.com",
-      "https://api.gudinocustom.com",
-    ],
+    origin: ALLOWED_ORIGINS,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -109,11 +105,12 @@ app.use(
 // Body parsing middleware
 app.use(express.json());
 
-// Special middleware for analytics sendBeacon (text/plain)
-app.use("/api/analytics/time", express.text({ type: "text/plain" }));
-app.use("/api/analytics/time", (req, res, next) => {
+// Analytics sent with sendBeacon arrives as text/plain (often with
+// ";charset=UTF-8"), which skips the CORS preflight a beacon can't do
+app.use("/api/analytics", express.text({ type: "text/plain" }));
+app.use("/api/analytics", (req, res, next) => {
   if (
-    req.headers["content-type"] === "text/plain" &&
+    (req.headers["content-type"] || "").startsWith("text/plain") &&
     typeof req.body === "string"
   ) {
     try {
@@ -157,6 +154,7 @@ app.use("/api/photos", photosRoutes);
 app.use("/api/employees", employeesRoutes);
 app.use("/api/prices", pricingRoutes);
 app.use("/api/designs", designsRoutes);
+app.use("/api/auth/passkey", passkeyRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/invoice", invoicesRoutes); 

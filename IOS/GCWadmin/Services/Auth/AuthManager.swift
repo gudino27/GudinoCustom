@@ -8,6 +8,7 @@
 import SwiftUI
 import Combine
 import LocalAuthentication
+import AuthenticationServices
 
 // MARK: - User Model
 struct User: Codable, Identifiable, Hashable {
@@ -317,6 +318,80 @@ class AuthManager: ObservableObject {
             }
         } catch {
             self.error = .networkError(error)
+        }
+
+        isLoading = false
+    }
+
+    /// Sign in with a passkey saved for gudinocustom.com. Passkeys are added on the
+    /// website (Account tab) and reach the iPhone through iCloud Keychain.
+    func loginWithPasskey() async {
+        isLoading = true
+        error = nil
+
+        struct PasskeyOptions: Decodable {
+            struct Options: Decodable {
+                let challenge: String
+                let rpId: String?
+            }
+            let challengeId: String
+            let options: Options
+        }
+
+        do {
+            let start: PasskeyOptions = try await apiClient.post("/api/auth/passkey/login/options")
+            guard let challenge = Data(base64URLEncoded: start.options.challenge) else {
+                throw AuthError.unknown
+            }
+
+            let assertion = try await PasskeySignIn().assertion(
+                challenge: challenge,
+                relyingParty: start.options.rpId ?? "gudinocustom.com"
+            )
+
+            let deviceId = UserDefaults.standard.string(forKey: "device_id") ?? UUID().uuidString
+            UserDefaults.standard.set(deviceId, forKey: "device_id")
+            let credentialId = assertion.credentialID.base64URLEncodedString()
+
+            let response: LoginResponse = try await apiClient.post(
+                "/api/auth/passkey/login/verify",
+                body: [
+                    "challengeId": start.challengeId,
+                    "deviceId": deviceId,
+                    "deviceType": "ios",
+                    "response": [
+                        "id": credentialId,
+                        "rawId": credentialId,
+                        "type": "public-key",
+                        "clientExtensionResults": [String: Any](),
+                        "response": [
+                            "clientDataJSON": assertion.rawClientDataJSON.base64URLEncodedString(),
+                            "authenticatorData": assertion.rawAuthenticatorData.base64URLEncodedString(),
+                            "signature": assertion.signature.base64URLEncodedString(),
+                            "userHandle": assertion.userID.base64URLEncodedString()
+                        ]
+                    ]
+                ]
+            )
+
+            try keychain.save(response.token, for: Self.accessTokenKey)
+            if let refreshToken = response.refreshToken {
+                try keychain.save(refreshToken, for: Self.refreshTokenKey)
+            }
+            let userData = try JSONEncoder().encode(response.user)
+            UserDefaults.standard.set(userData, forKey: Self.userKey)
+            currentUser = response.user
+            isAuthenticated = true
+        } catch let authorizationError as ASAuthorizationError where authorizationError.code == .canceled {
+            // Closing the passkey sheet is not an error
+        } catch let apiError as APIError {
+            if case .serverError(let message) = apiError {
+                error = .serverError(message)
+            } else {
+                error = .serverError("Passkey sign in failed. Try again or use your password.")
+            }
+        } catch {
+            self.error = .serverError("Passkey sign in failed. Try again or use your password.")
         }
 
         isLoading = false

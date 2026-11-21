@@ -1,15 +1,35 @@
 import { Link } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Pause, Play } from 'lucide-react';
 import Navigation from '../ui/Navigation';
 import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import InstagramFeed from '../ui/InstagramFeed';
-import KitchenBuildSection from '../ui/KitchenBuildSection';
 import { useLanguage } from '../../contexts/LanguageContext';
 import '../css/home.css';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
+
+// three.js is large, so the 3D build loads after the page content is on screen
+const KitchenBuildSection = lazy(() => import('../ui/KitchenBuildSection'));
+
+// The section's frame without the canvas, shown while the 3D code loads
+function KitchenBuildShell({ children }) {
+  return (
+    <div className="kitchen-build-section kitchen-build-glb">
+      <div className="kitchen-build-sticky" aria-hidden="true" />
+      <div className="kitchen-build-overlay">{children}</div>
+    </div>
+  );
+}
+
+function LazyKitchenBuild({ children }) {
+  return (
+    <Suspense fallback={<KitchenBuildShell>{children}</KitchenBuildShell>}>
+      <KitchenBuildSection>{children}</KitchenBuildSection>
+    </Suspense>
+  );
+}
 
 // Throttle utility for performance optimization
 const throttle = (func, limit) => {
@@ -247,7 +267,7 @@ const Home = () => {
         </div>
       </div>
 
-      <KitchenBuildSection>
+      <LazyKitchenBuild>
 
       <div className="home-container">
 
@@ -416,7 +436,7 @@ const Home = () => {
         </section>
         </div>
       </div>
-      </KitchenBuildSection>
+      </LazyKitchenBuild>
       </main>
       <Footer />
     </>

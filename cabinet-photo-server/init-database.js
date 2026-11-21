@@ -75,6 +75,12 @@ async function initializeDatabase() {
     console.log(' Adding notifications table...');
     await addNotificationTables(db);
 
+    console.log(' Adding passkeys table...');
+    await addPasskeyTables(db);
+
+    console.log(' Adding analytics sources and events...');
+    await addAnalyticsInsights(db);
+
     console.log('\n✅ Database initialization completed successfully!');
 
   } catch (error) {
@@ -1389,6 +1395,86 @@ async function addTimeEntryApprovals(db) {
 
   await db.exec('ALTER TABLE time_clock_entries ADD COLUMN pending_changes TEXT');
   await recalcAllWeeks(db);
+}
+
+// Where each visit started, language, device and Cloudflare's country and state
+// for page views, plus stored events (clicks to call, quote and booking steps).
+// Nothing here holds an IP address.
+async function addAnalyticsInsights(db) {
+  const columns = (await db.all('PRAGMA table_info(page_analytics)')).map((c) => c.name);
+  const add = [
+    ['is_entry', 'INTEGER DEFAULT 0'],
+    ['source', 'TEXT'],
+    ['campaign', 'TEXT'],
+    ['language', 'TEXT'],
+    ['device', 'TEXT'],
+    ['country', 'TEXT'],
+    ['region', 'TEXT'],
+  ];
+  for (const [name, type] of add) {
+    if (!columns.includes(name)) await db.exec(`ALTER TABLE page_analytics ADD COLUMN ${name} ${type}`);
+  }
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS analytics_events (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id TEXT NOT NULL,
+      page_path  TEXT,
+      name       TEXT NOT NULL,
+      label      TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_analytics_events_name ON analytics_events(name, created_at)');
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)');
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_page_analytics_entry ON page_analytics(is_entry, viewed_at)');
+
+  // Pages fetched by bots (search engines, AI crawlers, link previews), seen by
+  // nginx; most bots never run the site's JavaScript, so page_analytics misses them
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS crawler_hits (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      category   TEXT NOT NULL,
+      name       TEXT NOT NULL,
+      path       TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_crawler_hits_time ON crawler_hits(created_at)');
+
+  // Saved share links: the tag tells the analytics where a visit came from
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS share_links (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      label      TEXT NOT NULL,
+      source_key TEXT NOT NULL,
+      campaign   TEXT,
+      page       TEXT NOT NULL DEFAULT '/',
+      language   TEXT NOT NULL DEFAULT 'en',
+      created_by INTEGER REFERENCES users(id),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+// Passkeys for signing in without a password. The public key and counter come
+// from the authenticator; the private key never leaves the person's device.
+async function addPasskeyTables(db) {
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS passkeys (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id       INTEGER NOT NULL REFERENCES users(id),
+      credential_id TEXT NOT NULL UNIQUE,
+      public_key    TEXT NOT NULL,
+      counter       INTEGER NOT NULL DEFAULT 0,
+      transports    TEXT,
+      device_type   TEXT,
+      backed_up     INTEGER NOT NULL DEFAULT 0,
+      name          TEXT,
+      created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+      last_used_at  DATETIME
+    )
+  `);
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_id)');
 }
 
 async function addNotificationTables(db) {

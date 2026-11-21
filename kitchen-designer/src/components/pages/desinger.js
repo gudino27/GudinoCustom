@@ -70,7 +70,7 @@ import ElementList from "../design/ElementList";
 import { elementTypes } from "../../constants/elementTypes";
 import { generatePDF, sendQuote } from "../../services/pdfService";
 import { usePricing } from "../../contexts/PricingContext";
-import { useAnalytics } from "../../hooks/useAnalytics";
+import { useAnalytics, trackOnce } from "../../hooks/useAnalytics";
 import {
   useIsMobile,
   useIsTablet,
@@ -514,6 +514,13 @@ const KitchenDesigner = () => {
     });
     return clearanceZones;
   };
+
+
+  // The first cabinet added in a visit counts as starting a design
+  const placedCount = currentRoomData?.elements?.length || 0;
+  useEffect(() => {
+    if (placedCount > 0) trackOnce('designer_started');
+  }, [placedCount]);
 
   // Element management hook (depends on getDoorClearanceZones)
   const {

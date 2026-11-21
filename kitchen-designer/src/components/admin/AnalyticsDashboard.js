@@ -12,9 +12,10 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { Line, Bar, Pie, Doughnut } from 'react-chartjs-2';
-import { TrendingUp, Users, Eye, MousePointer, Smartphone, RefreshCw } from 'lucide-react';
+import { Line } from 'react-chartjs-2';
+import { TrendingUp, MousePointer, RefreshCw } from 'lucide-react';
 import sessionManager from '../utils/sessionManager';
+import AnalyticsInsights from './AnalyticsInsights';
 
 // Register Chart.js components
 ChartJS.register(
@@ -105,20 +106,6 @@ const AnalyticsDashboard = () => {
     }
   };
 
-  const barChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-      }
-    }
-  };
 
   // Stats card component
   const StatCard = ({ icon: Icon, title, value, change, color }) => (
@@ -226,20 +213,8 @@ const AnalyticsDashboard = () => {
         </div>
       </div>
 
-      {/* Overview Stats */}
+      {/* Requests received, counted from the records themselves (history included) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-        <StatCard
-          icon={Users}
-          title="Total Visitors"
-          value={analytics.overview.totalVisitors}
-          color="#3B82F6"
-        />
-        <StatCard
-          icon={Eye}
-          title="Page Views"
-          value={analytics.overview.totalPageViews}
-          color="#8B5CF6"
-        />
         <StatCard
           icon={MousePointer}
           title="Designs Created"
@@ -255,7 +230,7 @@ const AnalyticsDashboard = () => {
       </div>
 
       {/* Charts Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(500px, 100%), 1fr))', gap: '2rem', marginBottom: '2rem' }}>
         {/* Page Views Trend */}
         <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
           <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem' }}>Page Views Over Time</h3>
@@ -276,92 +251,10 @@ const AnalyticsDashboard = () => {
             />
           </div>
         </div>
-
-        {/* Conversion Funnel */}
-        <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem' }}>Conversion Funnel</h3>
-          <div style={{ height: '300px' }}>
-            <Bar
-              options={barChartOptions}
-              data={{
-                labels: analytics.conversionFunnel.map(d => d.stage),
-                datasets: [{
-                  data: analytics.conversionFunnel.map(d => d.count),
-                  backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(139, 92, 246, 0.8)',
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(245, 158, 11, 0.8)'
-                  ],
-                }]
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Lead Sources */}
-        <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem' }}>Lead Sources</h3>
-          <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Doughnut
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: {
-                    position: 'right',
-                  },
-                }
-              }}
-              data={{
-                labels: analytics.leadSources.map(d => d.source),
-                datasets: [{
-                  data: analytics.leadSources.map(d => d.count),
-                  backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(245, 158, 11, 0.8)',
-                    'rgba(239, 68, 68, 0.8)',
-                    'rgba(139, 92, 246, 0.8)'
-                  ],
-                }]
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Device Breakdown */}
-        <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Smartphone size={20} />
-            Device Breakdown
-          </h3>
-          <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Pie
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: {
-                    position: 'bottom',
-                  },
-                }
-              }}
-              data={{
-                labels: analytics.deviceBreakdown.map(d => d.device),
-                datasets: [{
-                  data: analytics.deviceBreakdown.map(d => d.count),
-                  backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(245, 158, 11, 0.8)'
-                  ],
-                }]
-              }}
-            />
-          </div>
-        </div>
       </div>
+
+      {/* Sources, drop-off, content and timing */}
+      <AnalyticsInsights range={timeRange} authHeaders={getAuthHeaders()} />
 
       <style>{`
         @keyframes pulse {

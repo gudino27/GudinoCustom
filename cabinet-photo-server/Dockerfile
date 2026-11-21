@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:22-alpine3.20 AS builder
 
 # Add fallback Alpine repositories to handle DNS issues (HTTPS only for reliability)
 RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.20/main" > /etc/apk/repositories && \
@@ -20,7 +20,7 @@ RUN npm install --omit=dev
 # Copy application files
 COPY . .
 # Production stage
-FROM node:20-alpine
+FROM node:22-alpine3.20
 
 # Add fallback Alpine repositories to handle DNS issues (HTTPS only for reliability)
 RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.20/main" > /etc/apk/repositories && \

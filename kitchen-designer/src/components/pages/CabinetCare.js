@@ -6,11 +6,14 @@ import Footer from "../ui/Footer";
 import SEO from "../ui/SEO";
 import { Download } from 'lucide-react';
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAnalytics, trackEvent } from '../../hooks/useAnalytics';
 
 const CabinetCare = () => {
+  useAnalytics('/cabinet-care');
   const { t } = useLanguage();
 
   const handleDownload = () => {
+    trackEvent('download', 'cabinet-care-guide');
     const link = document.createElement('a');
     link.href = '/documents/Cabinet_Care,Cleaning&Warranty_Guide.pdf';
     link.download = 'Cabinet-Care-Guide.pdf';

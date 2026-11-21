@@ -10,6 +10,7 @@ import {
   getTodayPST,
   toPSTDateString,
   extractPSTDate,
+  nowPSTTimestamp,
 } from "./utils/timezoneUtils";
 import { useCurrentTime } from "./hooks/useCurrentTime";
 import CalendarView from "./components/CalendarView";
@@ -962,8 +963,9 @@ const TimeClockManager = ({ token, API_BASE, user }) => {
     if (!status.isClockedIn || !status.clockInTime) return "0h 0m";
 
     // Calculate elapsed time using PST
-    const clockIn = new Date(status.clockInTime);
-    const now = new Date();
+    // Both sides as Pacific wall-clock, so the device's timezone doesn't matter
+    const clockIn = parsePSTTimestamp(status.clockInTime.replace("T", " "));
+    const now = parsePSTTimestamp(nowPSTTimestamp());
     const diffMs = now - clockIn;
     const diffMins = Math.floor(diffMs / 60000) - status.breakMinutes;
     const hours = Math.floor(diffMins / 60);

@@ -118,6 +118,7 @@ const PasswordChangeRequired = ({ username, onPasswordChanged, onCancel }) => {
           username,
           currentPassword,
           newPassword,
+          useCookie: true,
         }),
       });
 

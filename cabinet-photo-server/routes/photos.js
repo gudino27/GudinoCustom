@@ -248,7 +248,11 @@ router.put("/reorder", authenticateUser, requireRole(["admin", "super_admin"]), 
 
     console.log("[REORDER] Updating order for photos:", photoIds);
 
-    await photoDb.updatePhotoOrder(photoIds);
+    // The list is the new order: first id shown first. (Passing the whole list to
+    // updatePhotoOrder, which takes one id, never saved anything.)
+    await photoDb.updatePhotoOrders(
+      photoIds.map((id, index) => ({ id: Number(id), display_order: index + 1 }))
+    );
 
     res.json({ success: true, message: "Photo order updated successfully" });
   } catch (error) {

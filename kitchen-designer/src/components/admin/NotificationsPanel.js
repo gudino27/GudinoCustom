@@ -110,7 +110,7 @@ const NotificationsPanel = ({ token, API_BASE, onUnreadChange, t }) => {
         return (
           <div
             key={notification.id}
-            className={`flex gap-3 py-3 border-t border-gray-200 ${unread ? '' : 'opacity-60'}`}
+            className={`flex gap-3 py-3 border-t border-gray-200 ${unread ? 'bg-blue-50 -mx-2 px-2 rounded' : ''}`}
           >
             <Icon
               size={20}
@@ -121,7 +121,7 @@ const NotificationsPanel = ({ token, API_BASE, onUnreadChange, t }) => {
               {notification.body && (
                 <div className="text-sm text-gray-700 break-words">{notification.body}</div>
               )}
-              <div className="text-xs text-gray-500 mt-1">
+              <div className="text-xs text-gray-600 mt-1">
                 {new Date(`${notification.created_at.replace(" ", "T")}Z`).toLocaleString()}
               </div>
             </div>

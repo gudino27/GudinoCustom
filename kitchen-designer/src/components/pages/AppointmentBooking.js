@@ -9,6 +9,7 @@ import Navigation from '../ui/Navigation';
 import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import { announce } from '../ui/LiveRegion';
+import { useAnalytics, trackEvent } from '../../hooks/useAnalytics';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
 
@@ -21,6 +22,7 @@ const APPOINTMENT_TYPES = {
 };
 
 function AppointmentBooking() {
+  useAnalytics('/book-appointment');
   const { t, currentLanguage } = useLanguage();
   const locale = currentLanguage === 'es' ? 'es-US' : 'en-US';
   const fieldId = useId();
@@ -29,6 +31,12 @@ function AppointmentBooking() {
 
   // Booking flow state
   const [step, setStep] = useState(1); // 1: Type, 2: Date/Time, 3: Info, 4: Confirmation
+
+  // How far people get through booking
+  useEffect(() => {
+    const steps = { 2: 'booking_type_chosen', 3: 'booking_time_chosen', 4: 'booking_submitted' };
+    if (steps[step]) trackEvent(steps[step]);
+  }, [step]);
   const [appointmentType, setAppointmentType] = useState(
     APPOINTMENT_TYPES[reschedule?.type] ? reschedule.type : null
   );

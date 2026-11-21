@@ -133,3 +133,29 @@ export const extractPSTDate = (pstTimestamp) => {
   }
   return pstTimestamp;
 };
+
+// Current Pacific wall-clock time as a stored-style timestamp ("YYYY-MM-DD HH:mm:ss")
+export const nowPSTTimestamp = () => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+};
+
+// A Pacific date (YYYY-MM-DD) moved by a number of days
+export const addDaysPST = (dateString, days) => {
+  const date = new Date(`${dateString}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};

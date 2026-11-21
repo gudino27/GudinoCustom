@@ -7,11 +7,13 @@ import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import { announce } from '../ui/LiveRegion';
 import '../css/testimonial-form.css';
+import { useAnalytics, trackOnce, trackEvent } from '../../hooks/useAnalytics';
 
 // Accepts anything that looks like name@domain.tld; the server validates properly.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const QuickContactForm = ({ onBack }) => {
+  useAnalytics('/quick-quote');
   const navigate = useNavigate();
   const { currentLanguage, t } = useLanguage();
 
@@ -213,6 +215,7 @@ const QuickContactForm = ({ onBack }) => {
       });
 
       if (response.ok) {
+        trackEvent('quote_submitted');
         setSubmitted(true);
         announce(successMessage);
         // Scroll to top to show success message
@@ -299,7 +302,7 @@ const QuickContactForm = ({ onBack }) => {
             {error && <p>{error}</p>}
           </div>
 
-          <form onSubmit={handleSubmit} className="testimonial-form" noValidate>
+          <form onSubmit={handleSubmit} onFocus={() => trackOnce('quote_started')} className="testimonial-form" noValidate>
             {/* Contact Information */}
             <div className="form-section mb-10">
               <h2 className="section-title text-2xl my-6">

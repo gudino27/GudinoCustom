@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import {Users,Clock,Coffee, FileText, BarChart3, Calendar, FileEdit, Briefcase, AlertTriangle } from 'lucide-react';
-import { formatTimePST, formatDatePST, getTodayPST } from '../utils/timezoneUtils';
+import { formatTimePST, formatDatePST, getTodayPST, addDaysPST, nowPSTTimestamp, parsePSTTimestamp } from '../utils/timezoneUtils';
 import HoursReportModal from '../modals/HoursReportModal';
 import EmployeeAuditModal from '../modals/EmployeeAuditModal';
 import PendingApprovals from './PendingApprovals';
@@ -26,12 +26,10 @@ const AdminLiveView = ({ token, API_BASE, user, onSetPayroll, t }) => {
 
   // Initialize default date range (last 2 weeks)
   useEffect(() => {
-    const today = new Date();
-    const twoWeeksAgo = new Date();
-    twoWeeksAgo.setDate(today.getDate() - 14);
-
-    setReportEndDate(today.toISOString().split("T")[0]);
-    setReportStartDate(twoWeeksAgo.toISOString().split("T")[0]);
+    // Pacific dates, so the range doesn't jump a day in the evening
+    const today = getTodayPST();
+    setReportEndDate(today);
+    setReportStartDate(addDaysPST(today, -14));
   }, []);
 
   useEffect(() => {
@@ -64,14 +62,15 @@ const AdminLiveView = ({ token, API_BASE, user, onSetPayroll, t }) => {
       const data = await response.json();
       if (data.success) {
         // Filter entries with [Manual Entry] in notes (last 24 hours)
-        const oneDayAgo = new Date();
-        oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+        // Stored times are Pacific wall-clock, so compare them on the same footing
+        const oneDayAgo = parsePSTTimestamp(nowPSTTimestamp());
+        oneDayAgo.setUTCDate(oneDayAgo.getUTCDate() - 1);
         const manual = data.entries
           .filter(
             (entry) =>
               entry.notes &&
               entry.notes.includes("[Manual Entry]") &&
-              new Date(entry.clock_in_time) >= oneDayAgo
+              parsePSTTimestamp(entry.clock_in_time.replace("T", " ")) >= oneDayAgo
           )
           .sort(
             (a, b) => new Date(b.clock_in_time) - new Date(a.clock_in_time)

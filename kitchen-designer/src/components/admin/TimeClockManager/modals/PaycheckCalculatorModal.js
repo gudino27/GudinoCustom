@@ -19,14 +19,17 @@ const PaycheckCalculatorModal = ({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paycheck-calculator-modal-title"
         className="modal-content calculator-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <h3 id="paycheck-calculator-modal-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Calculator size={22} /> {t("timeclock.paycheck_calculator_title")}
           </h3>
-          <button className="btn-close" onClick={onClose}>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>

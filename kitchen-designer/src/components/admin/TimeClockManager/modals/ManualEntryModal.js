@@ -15,14 +15,17 @@ const ManualEntryModal = ({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="manual-entry-modal-title"
         className="modal-content manual-entry-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3>
+          <h3 id="manual-entry-modal-title">
             <FileEdit size={20} /> {t('timeclock.add_manual_entry_title')}
           </h3>
-          <button className="btn-close" onClick={onClose}>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>
@@ -30,8 +33,8 @@ const ManualEntryModal = ({
         <div className="modal-body">
           <form onSubmit={onSubmit}>
             <div className="form-group">
-              <label>{t('timeclock.label_date')} *</label>
-              <input
+              <label htmlFor="manual-date">{t('timeclock.label_date')} *</label>
+              <input id="manual-date"
                 type="date"
                 value={manualEntry.date}
                 onChange={(e) =>
@@ -43,8 +46,8 @@ const ManualEntryModal = ({
 
             <div className="form-row">
               <div className="form-group">
-                <label>{t('timeclock.label_clock_in_time')} *</label>
-                <input
+                <label htmlFor="manual-clock-in">{t('timeclock.label_clock_in_time')} *</label>
+                <input id="manual-clock-in"
                   type="time"
                   value={manualEntry.timeIn}
                   onChange={(e) =>
@@ -58,8 +61,8 @@ const ManualEntryModal = ({
               </div>
 
               <div className="form-group">
-                <label>{t('timeclock.label_clock_out_time')} *</label>
-                <input
+                <label htmlFor="manual-clock-out">{t('timeclock.label_clock_out_time')} *</label>
+                <input id="manual-clock-out"
                   type="time"
                   value={manualEntry.timeOut}
                   onChange={(e) =>
@@ -80,8 +83,8 @@ const ManualEntryModal = ({
             )}
 
             <div className="form-group">
-              <label>{t('timeclock.label_break_minutes')}</label>
-              <input
+              <label htmlFor="manual-break">{t('timeclock.label_break_minutes')}</label>
+              <input id="manual-break"
                 type="number"
                 min="0"
                 value={manualEntry.breakMinutes}

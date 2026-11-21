@@ -13,12 +13,15 @@ const EmployeeAuditModal = ({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="employee-audit-modal-title"
         className="modal-content"
         style={{ maxWidth: "1000px", maxHeight: "90vh", overflow: "auto" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3
+          <h3 id="employee-audit-modal-title"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -28,7 +31,7 @@ const EmployeeAuditModal = ({
             <Search size={16} /> {t("timeclock.time_entry_audit")} -{" "}
             {selectedEmployee.full_name}
           </h3>
-          <button className="btn-close" onClick={onClose}>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>

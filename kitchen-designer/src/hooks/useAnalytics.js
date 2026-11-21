@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-  const API_BASE = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
+const API_BASE = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
 
-
-
-
+// A visit is one browser tab session. Nothing here follows a person across days.
+const SESSION_KEY = 'analytics_session_id';
+const ENTRY_KEY = 'analytics_entry_sent';
 
 // Generate a unique session ID
 const generateSessionId = () => {
@@ -18,204 +18,175 @@ const generateSessionId = () => {
 
 // Get or create session ID
 const getSessionId = () => {
-  let sessionId = sessionStorage.getItem('analytics_session_id');
-  if (!sessionId) {
-    sessionId = generateSessionId();
-    sessionStorage.setItem('analytics_session_id', sessionId);
-  }
-  return sessionId;
-};
-
-// Get user auth info if available
-const getUserInfo = () => {
   try {
-    const authToken = localStorage.getItem('authToken') ||
-      localStorage.getItem('token') ||
-      sessionStorage.getItem('authToken');
-
-    if (authToken) {
-      // Decode token to get user ID (basic implementation)
-      try {
-        const payload = JSON.parse(atob(authToken.split('.')[1]));
-        return payload.userId || null;
-      } catch (e) {
-        return null;
-      }
+    let sessionId = sessionStorage.getItem(SESSION_KEY);
+    if (!sessionId) {
+      sessionId = generateSessionId();
+      sessionStorage.setItem(SESSION_KEY, sessionId);
     }
-    return null;
+    return sessionId;
   } catch (e) {
-    return null;
+    return generateSessionId();
   }
 };
 
 // Check if user has explicitly opted out of analytics
 const isOptedOut = () => {
   try {
-    // Only check for explicit opt-out flag (user must manually opt out)
-    const optOut = localStorage.getItem('analytics_opt_out');
-    if (optOut === 'true') {
-      return true;
-    }
-    return false;
+    return localStorage.getItem('analytics_opt_out') === 'true';
   } catch (e) {
     // If there's an error checking opt-out status, default to tracking
     return false;
   }
 };
 
-export const useAnalytics = (pagePath) => {
-  const [viewId, setViewId] = useState(null);
-  const startTime = useRef(Date.now());
-  const isTracking = useRef(false);
+const currentLanguage = () =>
+  /^\/es(\/|$)/.test(window.location.pathname) || document.documentElement.lang === 'es' ? 'es' : 'en';
 
-  // Track page view on mount
-  useEffect(() => {
-    if (!pagePath || isTracking.current) return;
+// The page without the language prefix, so /es/faq and /faq count together
+const currentPath = () => window.location.pathname.replace(/^\/es(?=\/|$)/, '') || '/';
 
-    // Privacy compliance: Respect explicit opt-out
-    if (isOptedOut()) {
+// Fire and forget, and still delivered while the page is closing. text/plain
+// keeps it a simple request, so the browser needs no preflight for it.
+const send = (path, body) => {
+  const data = JSON.stringify(body);
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon(`${API_BASE}${path}`, new Blob([data], { type: 'text/plain' }))) {
       return;
     }
+  } catch (e) {
+    // fall through to fetch
+  }
+  fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: data,
+    keepalive: true,
+  }).catch(() => { });
+};
 
-    isTracking.current = true;
-    startTime.current = Date.now();
+// Record something a visitor did, such as starting the quote form
+export const trackEvent = (eventName, label) => {
+  if (isOptedOut()) return;
+  send('/api/analytics/event', {
+    event_name: eventName,
+    label: label ? String(label).slice(0, 80) : undefined,
+    session_id: getSessionId(),
+    page_path: currentPath(),
+  });
+};
 
+// Once per visit, for steps like "started the quote form"
+export const trackOnce = (eventName, label) => {
+  try {
+    const key = `analytics_once_${eventName}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch (e) {
+    // still track
+  }
+  trackEvent(eventName, label);
+};
+
+// Clicks to call, email, get directions or download, on any page
+const installClickTracking = () => {
+  if (window.__analyticsClicks) return;
+  window.__analyticsClicks = true;
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest && event.target.closest('a[href], [data-track]');
+    if (!target) return;
+    const named = target.getAttribute('data-track');
+    if (named) {
+      trackEvent(named, target.getAttribute('data-track-label'));
+      return;
+    }
+    const href = target.getAttribute('href') || '';
+    if (href.startsWith('tel:')) trackEvent('call_click', href.slice(4));
+    else if (href.startsWith('mailto:')) trackEvent('email_click');
+    else if (/google\.[a-z.]+\/maps|maps\.google\.|maps\.apple\.com|goo\.gl\/maps|maps\.app\.goo\.gl/.test(href)) trackEvent('directions_click');
+    else if (/\.pdf($|[?#])/i.test(href)) trackEvent('download', href.split('/').pop().split(/[?#]/)[0]);
+  }, true);
+};
+
+export const useAnalytics = (pagePath) => {
+  const viewId = useRef(null);
+  const visibleSince = useRef(null);
+  const visibleMs = useRef(0);
+
+  useEffect(() => {
+    if (!pagePath || isOptedOut()) return undefined;
+    installClickTracking();
+
+    viewId.current = null;
+    visibleMs.current = 0;
+    visibleSince.current = document.visibilityState === 'visible' ? Date.now() : null;
+
+    // Only time the page is actually on screen counts
+    const secondsOnPage = () => {
+      const running = visibleSince.current ? Date.now() - visibleSince.current : 0;
+      return Math.round((visibleMs.current + running) / 1000);
+    };
+    const sendTime = () => {
+      if (viewId.current) send('/api/analytics/time', { viewId: viewId.current, timeSpent: secondsOnPage() });
+    };
+
+    let cancelled = false;
     const trackPageView = async () => {
+      let entry = false;
       try {
-        const sessionId = getSessionId();
-        const userId = getUserInfo();
-
-        // Track with custom analytics
-        const pageData = {
-          page_path: pagePath,
-          user_agent: navigator.userAgent,
-          ip_address: null, // Will be filled by server
-          referrer: document.referrer,
-          session_id: sessionId,
-          user_id: userId
-        };
-
+        entry = !sessionStorage.getItem(ENTRY_KEY);
+        if (entry) sessionStorage.setItem(ENTRY_KEY, '1');
+      } catch (e) {
+        entry = false;
+      }
+      const params = new URLSearchParams(window.location.search);
+      try {
         const response = await fetch(`${API_BASE}/api/analytics/pageview`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify(pageData)
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            page_path: pagePath,
+            session_id: getSessionId(),
+            language: currentLanguage(),
+            entry,
+            // Where the visit came from, sent only with its first page
+            referrer: entry ? document.referrer : undefined,
+            utm_source: entry ? params.get('utm_source') || undefined : undefined,
+            utm_campaign: entry ? params.get('utm_campaign') || undefined : undefined,
+          }),
         });
-
-        if (response.ok) {
-          const result = await response.json();
-          setViewId(result.viewId);
+        if (response.ok && !cancelled) {
+          viewId.current = (await response.json()).viewId;
         }
-
-       
       } catch (error) {
         // Silently fail - don't interrupt user experience
       }
     };
-
     trackPageView();
 
-    // Cleanup function to update time spent
-    return () => {
-      if (viewId) {
-        const timeSpent = Math.round((Date.now() - startTime.current) / 1000);
-
-        // Send time spent data (fire and forget)
-        fetch(`${API_BASE}/api/analytics/time`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            viewId,
-            timeSpent
-          })
-        }).catch(() => { }); // Ignore errors for cleanup
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (visibleSince.current) visibleMs.current += Date.now() - visibleSince.current;
+        visibleSince.current = null;
+        sendTime();
+      } else if (!visibleSince.current) {
+        visibleSince.current = Date.now();
       }
+    };
+    const handlePageHide = () => sendTime();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      cancelled = true;
+      sendTime();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
     };
   }, [pagePath]);
 
-  // Update time spent when user leaves page
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (viewId) {
-        const timeSpent = Math.round((Date.now() - startTime.current) / 1000);
-
-        // Use sendBeacon for reliable delivery on page unload
-        if (navigator.sendBeacon) {
-          const data = JSON.stringify({ viewId, timeSpent });
-          const blob = new Blob([data], { type: 'application/json' });
-          navigator.sendBeacon(`${API_BASE}/api/analytics/time`, blob);
-        }
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && viewId) {
-        const timeSpent = Math.round((Date.now() - startTime.current) / 1000);
-
-        fetch(`${API_BASE}/api/analytics/time`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            viewId,
-            timeSpent
-          })
-        }).catch(() => { });
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [viewId]);
-
-  return { viewId, sessionId: getSessionId() };
+  return { sessionId: getSessionId() };
 };
 
 // Hook for tracking custom events
-export const useEventTracking = () => {
-  const trackEvent = async (eventName, eventData = {}) => {
-    // Privacy compliance: Respect explicit opt-out
-    if (isOptedOut()) {
-      return;
-    }
-
-    try {
-      const sessionId = getSessionId();
-      const userId = getUserInfo();
-
-      // Track with custom analytics
-      await fetch(`${API_BASE}/api/analytics/event`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          event_name: eventName,
-          event_data: eventData,
-          session_id: sessionId,
-          user_id: userId,
-          page_path: window.location.pathname
-        })
-      });
-
-      
-    } catch (error) {
-      // Silently fail - don't interrupt user experience
-    }
-  };
-
-  return { trackEvent };
-};
+export const useEventTracking = () => ({ trackEvent });

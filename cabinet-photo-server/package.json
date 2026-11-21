@@ -11,6 +11,7 @@
   "description": "",
   "dependencies": {
     "@maxmind/geoip2-node": "^6.3.4",
+    "@simplewebauthn/server": "^13.3.3",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
@@ -23,9 +24,9 @@
     "moment-timezone": "^0.6.0",
     "multer": "^2.1.1",
     "node-fetch": "^2.7.0",
-    "nodemailer": "^8.0.5",
-    "puppeteer": "^24.34.0",
-    "sharp": "^0.34.5",
+    "nodemailer": "^10.6.0",
+    "puppeteer": "^25.17.0",
+    "sharp": "^0.35.5",
     "sqlite": "^5.1.1",
     "sqlite3": "^6.0.1",
     "twilio": "^5.11.1"

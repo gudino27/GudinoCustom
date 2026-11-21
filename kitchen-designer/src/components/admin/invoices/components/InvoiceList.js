@@ -278,7 +278,7 @@ const InvoiceList = ({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                     <p className="text-sm">{t('invoiceManager.noInvoicesFound')} "{invoiceSearchTerm}"</p>
-                    <p className="text-xs text-gray-400 mt-1">{t('invoiceManager.tryAdjusting')}</p>
+                    <p className="text-xs text-gray-600 mt-1">{t('invoiceManager.tryAdjusting')}</p>
                   </div>
                 </td>
               </tr>
@@ -291,7 +291,7 @@ const InvoiceList = ({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     <p className="text-sm">{t('invoiceManager.noInvoicesCreated')}</p>
-                    <p className="text-xs text-gray-400 mt-1">{t('invoiceManager.createFirstInvoice')}</p>
+                    <p className="text-xs text-gray-600 mt-1">{t('invoiceManager.createFirstInvoice')}</p>
                   </div>
                 </td>
               </tr>
@@ -420,7 +420,7 @@ const InvoiceList = ({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <p className="text-sm text-gray-500">{t('invoiceManager.noInvoicesFound')} "{invoiceSearchTerm}"</p>
-            <p className="text-xs text-gray-400 mt-1">{t('invoiceManager.tryAdjusting')}</p>
+            <p className="text-xs text-gray-600 mt-1">{t('invoiceManager.tryAdjusting')}</p>
           </div>
         )}
 
@@ -430,7 +430,7 @@ const InvoiceList = ({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <p className="text-sm text-gray-500">{t('invoiceManager.noInvoicesCreated')}</p>
-            <p className="text-xs text-gray-400 mt-1">{t('invoiceManager.createFirstInvoice')}</p>
+            <p className="text-xs text-gray-600 mt-1">{t('invoiceManager.createFirstInvoice')}</p>
           </div>
         )}
       </div>

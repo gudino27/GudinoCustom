@@ -9,12 +9,27 @@ require("dotenv").config();
 const jwt = require("jsonwebtoken");
 const { userDb } = require("../db-helpers");
 const { reportBlockedAttempt } = require("../utils/security-alerts");
+const { readSessionCookie, setSessionCookie, isAllowedOrigin } = require("../utils/session-cookie");
 const JWT_SECRET = process.env.JWT_SECRET;
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
+
+// The iOS app sends its token in the Authorization header; the website's login
+// is an HttpOnly cookie (utils/session-cookie.js)
 const authenticateUser = async (req, res, next) => {
-  const token = req.headers.authorization?.replace("Bearer ", "");
+  const headerToken = req.headers.authorization?.replace("Bearer ", "");
+  const fromHeader = headerToken && TOKEN_FORMAT.test(headerToken) ? headerToken : null;
+  const fromCookie = fromHeader ? null : readSessionCookie(req);
+  const token = fromHeader || fromCookie;
 
   if (!token) {
     return res.status(401).json({ error: "No authentication token provided" });
+  }
+
+  // A cookie is sent by the browser on its own, so a change made with it must
+  // come from one of our pages, never from another site or subdomain
+  if (fromCookie && !SAFE_METHODS.has(req.method) && !isAllowedOrigin(req)) {
+    return res.status(403).json({ error: "Request not allowed from this site" });
   }
 
   try {
@@ -25,10 +40,15 @@ const authenticateUser = async (req, res, next) => {
     }
 
     req.user = result.user;
+    req.sessionToken = result.newToken || token;
 
-    // If token was rotated, send new token in response header
+    // If token was rotated, hand the new one back the same way the old one came
     if (result.newToken) {
-      res.setHeader('X-New-Token', result.newToken);
+      if (fromCookie) {
+        setSessionCookie(res, result.newToken);
+      } else {
+        res.setHeader('X-New-Token', result.newToken);
+      }
     }
 
     next();

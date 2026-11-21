@@ -1,6 +1,12 @@
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // The installed Tailwind is 2.x, which reads "purge" (3.x renamed it "content").
+  // Without it, every utility class shipped: about 3 MB of CSS.
+  purge: [
+    "./src/**/*.{js,jsx,ts,tsx}",
+    "./public/index.html"
+  ],
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
     "./public/index.html"

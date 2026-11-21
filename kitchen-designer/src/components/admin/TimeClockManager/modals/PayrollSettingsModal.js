@@ -13,12 +13,15 @@ const PayrollSettingsModal = ({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payroll-settings-modal-title"
         className="modal-content payroll-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3>Payroll Settings - {selectedEmployee.full_name}</h3>
-          <button className="btn-close" onClick={onClose}>
+          <h3 id="payroll-settings-modal-title">Payroll Settings - {selectedEmployee.full_name}</h3>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>

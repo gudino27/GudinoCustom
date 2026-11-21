@@ -3,6 +3,7 @@ import { elementTypes } from '../constants/elementTypes';
 import { announce } from '../components/ui/LiveRegion';
 import { materialMultiplierFor } from '../utils/designer/pricing';
 import { formatFeet, formatInches } from '../utils/designer/planUnits';
+import { trackEvent } from '../hooks/useAnalytics';
 
 //  constants 
 const COMPANY_NAME = process.env.REACT_APP_COMPANY_NAME || 'Gudino Custom WoodWorking LLC';
@@ -709,6 +710,7 @@ export const sendQuote = async ({
 
     if (response.ok) {
       await response.json();
+      trackEvent('design_submitted');
 
       const sentMessage = t('designer.sent', { company: COMPANY_NAME });
       announce(sentMessage);

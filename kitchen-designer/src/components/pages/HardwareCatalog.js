@@ -8,9 +8,11 @@ import Footer from "../ui/Footer";
 import SEO from "../ui/SEO";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { Download, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { useAnalytics, trackEvent } from '../../hooks/useAnalytics';
 
 // Configure PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@5.7.284/build/pdf.worker.min.mjs`;
+// Served from this site, so the catalog doesn't depend on a third-party CDN
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 // The text layer is positioned in percentages of the PDF page, so it only needs
 // to know how many CSS pixels one PDF unit is worth at the page's current size.
@@ -24,6 +26,7 @@ const syncTextLayerScale = (pageEl) => {
 };
 
 const HardwareCatalog = () => {
+  useAnalytics('/hardware-catalog');
   const { t } = useLanguage();
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pageCount, setPageCount] = useState(0);
@@ -49,7 +52,7 @@ const HardwareCatalog = () => {
     // Load PDF document
     const loadPdf = async () => {
       try {
-        const loadingTask = pdfjsLib.getDocument('/documents/GUDINO-CWW-Handle-Catalog.pdf');
+        const loadingTask = pdfjsLib.getDocument({ url: '/documents/GUDINO-CWW-Handle-Catalog.pdf' });
         const pdf = await loadingTask.promise;
         setPdfDoc(pdf);
         setPageCount(pdf.numPages);
@@ -209,6 +212,7 @@ const HardwareCatalog = () => {
   };
 
   const handleDownload = () => {
+    trackEvent('download', 'hardware-catalog');
     const link = document.createElement('a');
     link.href = '/documents/GUDINO-CWW-Handle-Catalog.pdf';
     link.download = 'GUDINO-Hardware-Catalog.pdf';

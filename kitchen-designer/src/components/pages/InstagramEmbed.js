@@ -5,6 +5,7 @@ import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import '../css/sms-compliance.css';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { instagramEmbedUrl } from '../../utils/instagramEmbed';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
 
@@ -225,10 +226,12 @@ const InstagramEmbed = () => {
                       boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)'
                     }}
                   >
-                    {post.html ? (
-                      <div
-                        dangerouslySetInnerHTML={{ __html: post.html }}
-                        style={{ minHeight: '400px' }}
+                    {instagramEmbedUrl(post.permalink) ? (
+                      <iframe
+                        src={instagramEmbedUrl(post.permalink)}
+                        title={t('instagram.viewOnInstagram')}
+                        loading="lazy"
+                        style={{ width: '100%', minHeight: '400px', border: 0 }}
                       />
                     ) : (
                       <div style={{

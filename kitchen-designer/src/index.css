@@ -64,3 +64,10 @@ code {
     scroll-behavior: auto !important;
   }
 }
+
+/* Keyboard focus is always visible. Many controls use focus:outline-none, so
+   this wins over it; mouse clicks don't trigger :focus-visible. */
+:focus-visible {
+  outline: 2px solid #2563eb !important;
+  outline-offset: 2px;
+}

@@ -98,6 +98,8 @@ struct LoginView: View {
             loginButton
 
             // Biometric button
+            passkeyButton
+
             if authManager.canUseBiometric {
                 biometricButton
             }
@@ -232,6 +234,33 @@ struct LoginView: View {
         .disabled(username.isEmpty || password.isEmpty || authManager.isLoading)
         .opacity((username.isEmpty || password.isEmpty) ? 0.6 : 1.0)
         .shimmer(trigger: triggerShimmer, color: .white.opacity(0.3))
+    }
+
+    // MARK: - Passkey Button
+    private var passkeyButton: some View {
+        Button(action: {
+            Task {
+                await authManager.loginWithPasskey()
+            }
+        }) {
+            HStack(spacing: AppSpacing.sm) {
+                Image(systemName: "person.badge.key.fill")
+                    .font(.system(size: 20))
+                Text("Sign in with a passkey")
+                    .font(AppTypography.body())
+            }
+            .foregroundColor(.white.opacity(0.9))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, AppSpacing.md)
+            .background(Color.white.opacity(0.1))
+            .cornerRadius(AppRadius.lg)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(authManager.isLoading)
     }
 
     // MARK: - Biometric Button

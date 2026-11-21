@@ -242,7 +242,7 @@
 
 .btn-secondary {
   background: transparent;
-  color: var(--accent, #f97316);
+  color: #c2410c; /* darker than the accent border so the text meets 4.5:1 */
   border: 2px solid var(--accent, #f97316);
 }
 

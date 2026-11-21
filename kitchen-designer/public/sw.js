@@ -72,6 +72,7 @@ self.addEventListener('fetch', (event) => {
   // respondWith, so the browser fetches them as if there were no worker
   if (url.pathname.startsWith('/api/design-links/') ||
       url.pathname.startsWith('/api/admin/') ||
+      PRIVATE_LINK_PATHS.some((prefix) => url.pathname.startsWith(prefix)) ||
       request.headers.has('Authorization') ||
       (request.mode === 'navigate' && url.pathname.startsWith('/view/'))) {
     return;
@@ -104,13 +105,26 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Helper functions
+
+// Pages a client opens from a private link: invoices, receipts, timelines,
+// appointments, invitations and password resets. These hold personal details,
+// so they must not stay on a shared device.
+const PRIVATE_LINK_PATHS = [
+  '/invoice/',
+  '/api/timeline/',
+  '/api/appointments/',
+  '/api/testimonials/validate-token/',
+  '/api/users/validate-invite/',
+  '/api/auth/',
+];
+
 function isAPIRequest(url) {
   return url.origin === API_BASE || url.pathname.startsWith('/api/');
 }
 
 function isNavigationRequest(request) {
   return request.mode === 'navigate' ||
-         (request.method === 'GET' && request.headers.get('accept').includes('text/html'));
+         (request.method === 'GET' && (request.headers.get('accept') || '').includes('text/html'));
 }
 
 function isStaticAsset(url) {
@@ -234,13 +248,6 @@ async function handleGenericRequest(request) {
     return caches.match(request);
   }
 }
-
-self.addEventListener('sync', (event) => {
-
-  if (event.tag === 'background-sync') {
-    event.waitUntil(doBackgroundSync());
-  }
-});
 
 
 self.addEventListener('push', (event) => {

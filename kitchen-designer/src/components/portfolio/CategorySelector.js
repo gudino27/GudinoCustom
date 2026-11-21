@@ -1,4 +1,5 @@
 import React from 'react';
+import { trackEvent } from '../../hooks/useAnalytics';
 
 // CategorySelector Component
 // Displays category buttons and view mode toggle for the portfolio
@@ -25,7 +26,7 @@ const CategorySelector = ({
             type="button"
             className={`category-button ${cat === currentCategory ? "active" : ""}`}
             aria-pressed={cat === currentCategory}
-            onClick={() => selectCategory(cat)}
+            onClick={() => { trackEvent('portfolio_category', cat); selectCategory(cat); }}
           >
             {getCategoryName(cat)}
           </button>

@@ -20,12 +20,15 @@ const HoursReportModal = ({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hours-report-modal-title"
         className="modal-content hours-report-modal-content"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3>{t("timeclock.hours_report_title")}</h3>
-          <button className="btn-close" onClick={onClose}>
+          <h3 id="hours-report-modal-title">{t("timeclock.hours_report_title")}</h3>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>

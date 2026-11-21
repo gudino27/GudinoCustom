@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { BUSINESS, formatAddress } from '../../seo/site';
 import '../css/contact.css';
-import { useAnalytics } from '../../hooks/useAnalytics';
+import { useAnalytics, trackEvent } from '../../hooks/useAnalytics';
 
 const Contact = () => {
   // Analytics tracking
@@ -83,6 +83,7 @@ const Contact = () => {
       mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${address}`;
     }
 
+    trackEvent('directions_click');
     window.open(mapsUrl, '_blank');
     showToast(t('contact.openingMaps'));
   };

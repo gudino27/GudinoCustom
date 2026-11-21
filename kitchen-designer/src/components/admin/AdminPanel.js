@@ -29,7 +29,8 @@ import {
   Menu,
   X,
   Eye,
-  Bell
+  Bell,
+  KeyRound
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 // -------------------------------------------------
@@ -56,6 +57,9 @@ import ProjectTimelineManager from './ProjectTimelineManager';
 import ScheduleManager from './ScheduleManager';
 import ShowroomManager from './ShowroomManager';
 import PasswordChangeRequired from './PasswordChangeRequired';
+import { COOKIE_SESSION } from '../../utils/apiFetch';
+import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
+import PasskeyManager from './PasskeyManager';
 import MainNavBar from '../ui/Navigation';
 import '../css/admin.css';
 import InvoiceIcon from './invoices/components/InvoiceIcon';
@@ -160,25 +164,13 @@ const AdminPanel = () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(loginCredentials)
+        // useCookie: the server keeps the session in an HttpOnly cookie
+        body: JSON.stringify({ ...loginCredentials, useCookie: true })
       });
       const data = await response.json();
 
       if (response.ok) {
-        // Save session to cookie
-        sessionManager.saveSession(data.user, data.token);
-
-        setUser(data.user);
-        setToken(data.token);
-        setIsAuthenticated(true);
-
-        // Set default tab based on role
-        if (data.user.role === 'employee') {
-          setActiveTab('timeclock');
-        }
-
-        // Clear form
-        setLoginCredentials({ username: '', password: '' });
+        completeLogin(data);
       } else if (response.status === 403 && data.mustChangePassword) {
         // Password change required
         setUsernameForPasswordChange(loginCredentials.username);
@@ -189,19 +181,54 @@ const AdminPanel = () => {
       }
     } catch (error) {
       console.error('Login error:', error);
+      setLoginError('Failed to connect to server');
+    }
+  };
 
-      // Fallback for development
-      if (loginCredentials.username === 'admin' && loginCredentials.password === 'testing') {
-        const mockUser = { username: 'admin', role: 'admin' };
-        const mockToken = 'development-token';
+  // Shared by password and passkey sign in
+  const completeLogin = (data) => {
+    // Save session to cookie
+    sessionManager.saveSession(data.user, data.token || COOKIE_SESSION);
 
-        sessionManager.saveSession(mockUser, mockToken);
-        setUser(mockUser);
-        setToken(mockToken);
-        setIsAuthenticated(true);
-      } else {
-        setLoginError('Failed to connect to server');
+    setUser(data.user);
+    setToken(data.token || COOKIE_SESSION);
+    setIsAuthenticated(true);
+
+    // Set default tab based on role
+    if (data.user.role === 'employee') {
+      setActiveTab('timeclock');
+    }
+
+    // Clear form
+    setLoginCredentials({ username: '', password: '' });
+  };
+
+  // Sign in with a passkey: the device proves who you are, no password typed
+  const handlePasskeyLogin = async () => {
+    setLoginError('');
+    try {
+      const start = await fetch(`${API_BASE}/api/auth/passkey/login/options`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const { challengeId, options } = await start.json();
+      if (!start.ok) throw new Error('start failed');
+
+      const response = await startAuthentication({ optionsJSON: options });
+      const finish = await fetch(`${API_BASE}/api/auth/passkey/login/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId, response, useCookie: true })
+      });
+      const data = await finish.json();
+      if (!finish.ok) {
+        setLoginError(data.error || t('passkeys.sign_in_failed'));
+        return;
       }
+      completeLogin(data);
+    } catch (error) {
+      // Cancelling the system prompt is not an error worth showing
+      if (error?.name !== 'NotAllowedError') setLoginError(t('passkeys.sign_in_failed'));
     }
   };
 
@@ -225,9 +252,9 @@ const AdminPanel = () => {
   // Password change handlers
   const handlePasswordChanged = (newToken, userData) => {
     // Password changed successfully - log user in
-    sessionManager.saveSession(userData, newToken);
+    sessionManager.saveSession(userData, newToken || COOKIE_SESSION);
     setUser(userData);
-    setToken(newToken);
+    setToken(newToken || COOKIE_SESSION);
     setIsAuthenticated(true);
     setShowPasswordChangeRequired(false);
     setUsernameForPasswordChange('');
@@ -302,6 +329,7 @@ const AdminPanel = () => {
 
   // Navigation structure with grouped tabs
   const getNavigationGroups = () => {
+    const accountTab = { type: 'single', id: 'account', icon: KeyRound, label: t('admin.tabs.account') };
     const notificationsTab = {
       type: 'single',
       id: 'notifications',
@@ -315,7 +343,8 @@ const AdminPanel = () => {
     if (user?.role === 'employee') {
       return [
         { type: 'single', id: 'timeclock', icon: Clock, label: t('admin.tabs.timeclock') },
-        notificationsTab
+        notificationsTab,
+        accountTab
       ];
     }
 
@@ -326,6 +355,7 @@ const AdminPanel = () => {
       { type: 'single', id: 'employees', icon: IdCardLanyard, label: t('admin.tabs.employees') },
       { type: 'single', id: 'timeclock', icon: Clock, label: t('admin.tabs.timeclock') },
       notificationsTab,
+      accountTab,
       { type: 'single', id: 'designs', icon: FileText, label: t('admin.tabs.designs') },
       { type: 'single', id: 'invoices', icon: Receipt, label: t('admin.tabs.invoices') },
       {
@@ -393,22 +423,24 @@ const AdminPanel = () => {
   if (!isAuthenticated) {
     return (
       <><MainNavBar />
-        <div className="min-h-screen bg-gray-100 flex items-center justify-center" style={{ backgroundColor: 'rgb(110, 110, 110)' }}>
+        <div role="main" className="min-h-screen bg-gray-100 flex items-center justify-center" style={{ backgroundColor: 'rgb(110, 110, 110)' }}>
           <div className="bg-white p-8 rounded-lg shadow-lg w-96">
             <div className="flex items-center justify-center mb-6">
               <Lock className="text-blue-600" size={48} />
             </div>
-            <h2 className="text-2xl font-bold text-center mb-6">
+            <h1 className="text-2xl font-bold text-center mb-6">
               {showForgotPassword ? 'Reset Password' : 'Admin Login'}
-            </h2>
+            </h1>
 
             {!showForgotPassword ? (
               <form onSubmit={handleLogin}>
                 <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">{t('admin.username')}</label>
+                  <label htmlFor="login-username" className="block text-sm font-medium mb-2">{t('admin.username')}</label>
                   <input
+                    id="login-username"
                     type="text"
                     name="username"
+                    spellCheck={false}
                     autoComplete="username"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -420,9 +452,10 @@ const AdminPanel = () => {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">{t('admin.password')}</label>
+                  <label htmlFor="login-password" className="block text-sm font-medium mb-2">{t('admin.password')}</label>
                   <div className="relative flex items-center">
                     <input
+                      id="login-password"
                       type={showPassword ? "text" : "password"}
                       name="password"
                       autoComplete="current-password"
@@ -437,7 +470,8 @@ const AdminPanel = () => {
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 flex items-center justify-center text-gray-500 hover:text-gray-700 focus:outline-none"
                       style={{ top: '50%', transform: 'translateY(-50%)' }}
-                      tabIndex={-1}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
                     >
                       {showPassword ? (
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -462,7 +496,7 @@ const AdminPanel = () => {
                   </button>
                 </div>
                 {loginError && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                     {loginError}
                   </div>
                 )}
@@ -472,6 +506,15 @@ const AdminPanel = () => {
                 >
                   {t('admin.login')}
                 </button>
+                {browserSupportsWebAuthn() && (
+                  <button
+                    type="button"
+                    onClick={handlePasskeyLogin}
+                    className="w-full mt-3 border border-gray-300 py-3 rounded-lg hover:bg-gray-50 transition inline-flex items-center justify-center gap-2"
+                  >
+                    <KeyRound size={18} /> {t('passkeys.sign_in')}
+                  </button>
+                )}
               </form>
             ) : (
               <form onSubmit={handleForgotPassword}>
@@ -486,7 +529,7 @@ const AdminPanel = () => {
                     required />
                 </div>
                 {loginError && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                     {loginError}
                   </div>
                 )}
@@ -548,7 +591,7 @@ const AdminPanel = () => {
       {/* Main Navigation Bar */}
       <MainNavBar />
       {/* Header */}
-      <div className="bg-white shadow-sm">
+      <header className="bg-white shadow-sm">
         <div className="px-4 md:px-6 py-5 md:py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-0">
           <h1 className="text-xl md:text-2xl font-bold">{t('admin.title')}</h1>
           <div className="flex flex-wrap items-center gap-2 md:gap-4 w-full md:w-auto justify-between md:justify-end">
@@ -579,7 +622,7 @@ const AdminPanel = () => {
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Mobile Hamburger Menu */}
       <div className="md:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
@@ -620,7 +663,7 @@ const AdminPanel = () => {
         </div>
 
         {/* Sidebar Navigation */}
-        <nav className="mobile-sidebar-nav overflow-y-auto h-[calc(100%-5rem)] p-4">
+        <nav aria-label="Admin sections menu" className="mobile-sidebar-nav overflow-y-auto h-[calc(100%-5rem)] p-4">
           {getNavigationGroups().map((item) => {
             // Single tab
             if (item.type === 'single') {
@@ -708,7 +751,7 @@ const AdminPanel = () => {
       {/* Desktop Navigation Tabs with Glass Effect */}
       <div className="admin-nav-glass hidden md:block">
         <div className="px-4 md:px-6 py-2">
-          <nav className="flex flex-wrap gap-1 md:gap-2 justify-start">
+          <nav aria-label="Admin sections" className="flex flex-wrap gap-1 md:gap-2 justify-start">
             {getNavigationGroups().map((item) => {
               // Single tab (not grouped)
               if (item.type === 'single') {
@@ -785,7 +828,7 @@ const AdminPanel = () => {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1">
+      <main id="main-content" className="flex-1">
         {activeTab === 'prices' && (
           <div className="p-6">
             {/*
@@ -813,6 +856,11 @@ const AdminPanel = () => {
          This component will handle employee time tracking
         */}
         {activeTab === 'timeclock' && (<TimeClockManager token={token} API_BASE={API_BASE} user={user} />)}
+        {activeTab === 'account' && (
+          <div className="p-4 md:p-6">
+            <PasskeyManager token={token} API_BASE={API_BASE} t={t} />
+          </div>
+        )}
         {activeTab === 'notifications' && (
           <NotificationsPanel token={token} API_BASE={API_BASE} onUnreadChange={setUnreadCount} t={t} />
         )}
@@ -869,7 +917,7 @@ const AdminPanel = () => {
           <SecurityMonitor token={token} apiBase={API_BASE} />
         )}
 
-      </div>
+      </main>
     </div>
   );
 };

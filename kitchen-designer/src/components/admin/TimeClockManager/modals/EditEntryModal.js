@@ -15,10 +15,14 @@ const EditEntryModal = ({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-entry-modal-title"
+        className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Edit Time Entry</h3>
-          <button className="btn-close" onClick={onClose}>
+          <h3 id="edit-entry-modal-title">Edit Time Entry</h3>
+          <button className="btn-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>

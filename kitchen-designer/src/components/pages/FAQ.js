@@ -5,6 +5,7 @@ import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { faqEntries } from '../../seo/site';
+import { useAnalytics } from '../../hooks/useAnalytics';
 
 // Frequently asked questions. Each answer sits in plain text right under its
 // question heading, so search features and AI assistants can quote it; the
@@ -14,6 +15,7 @@ import { faqEntries } from '../../seo/site';
 const linkStyle = { color: '#ffffff', textDecoration: 'underline' };
 
 const FAQ = () => {
+  useAnalytics('/faq');
   const { t, localizedPath: lp } = useLanguage();
   const entries = faqEntries(t);
 

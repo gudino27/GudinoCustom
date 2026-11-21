@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Instagram, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { instagramEmbedUrl } from '../../utils/instagramEmbed';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
 
@@ -222,16 +223,13 @@ const InstagramFeed = ({ limit = 6, showTitle = true, className = '' }) => {
                   }}
                   
                 >
-                  {/* If we have oEmbed HTML, use it */}
-                  {post.html ? (
-                    <div 
-                      dangerouslySetInnerHTML={{ __html: post.html }}
-                      style={{ 
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        padding: '0.5rem'
-                      }}
+                  {/* Instagram's own embed page for the post */}
+                  {instagramEmbedUrl(post.permalink) ? (
+                    <iframe
+                      src={instagramEmbedUrl(post.permalink)}
+                      title={t('instagram.viewOnInstagram')}
+                      loading="lazy"
+                      style={{ width: '100%', minHeight: '450px', border: 0, padding: '0.5rem' }}
                     />
                   ) : post.media_url ? (
                     /* Fall back to direct media display if we have media_url */

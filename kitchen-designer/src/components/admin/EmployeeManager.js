@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Trash2, Edit2, Save, Plus, GripVertical, Mail, Phone, Calendar } from 'lucide-react';
+import { User, Trash2, Edit2, Save, Plus, GripVertical, Mail, Phone, Calendar, ArrowUp, ArrowDown } from 'lucide-react';
 import { formatDatePacific } from '../../utils/dateUtils';
 import { useLanguage } from '../../contexts/LanguageContext';
 import sessionManager from '../utils/sessionManager';
@@ -177,15 +177,17 @@ const EmployeeManager = () => {
   const handleDrop = (e, dropIndex) => {
     e.preventDefault();
     if (draggedItem === null) return;
-
-    const newEmployees = [...employees];
-    const draggedEmployee = newEmployees[draggedItem];
-
-    newEmployees.splice(draggedItem, 1);
-    newEmployees.splice(dropIndex, 0, draggedEmployee);
-
-    setEmployees(newEmployees);
+    moveEmployee(draggedItem, dropIndex);
     setDraggedItem(null);
+  };
+
+  // Shared by drag and drop and the move buttons (keyboard users can't drag)
+  const moveEmployee = (fromIndex, toIndex) => {
+    if (toIndex < 0 || toIndex >= employees.length) return;
+    const newEmployees = [...employees];
+    const [moved] = newEmployees.splice(fromIndex, 1);
+    newEmployees.splice(toIndex, 0, moved);
+    setEmployees(newEmployees);
   };
 
   const saveOrder = async () => {
@@ -388,6 +390,28 @@ const EmployeeManager = () => {
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, index)}
             >
+              {isReordering && (
+                <div className="absolute top-3 right-12 z-10 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveEmployee(index, index - 1)}
+                    disabled={index === 0}
+                    aria-label="Move earlier"
+                    className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                  >
+                    <ArrowUp size={16} className="text-gray-700" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveEmployee(index, index + 1)}
+                    disabled={index === employees.length - 1}
+                    aria-label="Move later"
+                    className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                  >
+                    <ArrowDown size={16} className="text-gray-700" />
+                  </button>
+                </div>
+              )}
               <div className="flex items-start gap-4">
                 {/* Photo */}
                 <div className="flex-shrink-0">

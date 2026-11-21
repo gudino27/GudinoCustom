@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Upload, Trash2, Edit2, Save, Image, GripVertical, X, Video, Play, Link } from 'lucide-react';
+import { Upload, Trash2, Edit2, Save, Image, GripVertical, X, Video, Play, Link, ArrowUp, ArrowDown } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 const CategoryPhotoManager = ({ token, API_BASE }) => { // Add token and API_BASE as props
@@ -148,14 +148,20 @@ const CategoryPhotoManager = ({ token, API_BASE }) => { // Add token and API_BAS
   const handleDrop = (e, dropIndex) => {
     e.preventDefault();
     if (draggedItem === null) return;
+    movePhoto(draggedItem, dropIndex);
+    setDraggedItem(null);
+  };
 
+  // Shared by drag and drop and the move buttons (keyboard users can't drag)
+  const movePhoto = (fromIndex, toIndex) => {
     const currentPhotos = photos.filter(p => p.category === selectedCategory);
-    const draggedPhoto = currentPhotos[draggedItem];
+    if (toIndex < 0 || toIndex >= currentPhotos.length) return;
+    const draggedPhoto = currentPhotos[fromIndex];
     const newPhotos = [...currentPhotos];
 
-    // Remove dragged item and insert at new position
-    newPhotos.splice(draggedItem, 1);
-    newPhotos.splice(dropIndex, 0, draggedPhoto);
+    // Remove the item and insert at the new position
+    newPhotos.splice(fromIndex, 1);
+    newPhotos.splice(toIndex, 0, draggedPhoto);
 
     // Update display order
     const updatedCategoryPhotos = newPhotos.map((photo, index) => ({
@@ -166,8 +172,6 @@ const CategoryPhotoManager = ({ token, API_BASE }) => { // Add token and API_BAS
     // Update the main photos array
     const otherPhotos = photos.filter(p => p.category !== selectedCategory);
     setPhotos([...otherPhotos, ...updatedCategoryPhotos]);
-
-    setDraggedItem(null);
     setHasOrderChanges(true);
   };
 
@@ -581,7 +585,25 @@ const CategoryPhotoManager = ({ token, API_BASE }) => { // Add token and API_BAS
 
                 {/* Drag handle - visible in reorder mode */}
                 {isReordering && (
-                  <div className="absolute top-2 right-2 z-10 bg-white bg-opacity-90 p-1 rounded">
+                  <div className="absolute top-2 right-2 z-10 bg-white bg-opacity-90 p-1 rounded flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(index, index - 1)}
+                      disabled={index === 0}
+                      aria-label="Move earlier"
+                      className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                    >
+                      <ArrowUp size={16} className="text-gray-700" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(index, index + 1)}
+                      disabled={index === currentPhotos.length - 1}
+                      aria-label="Move later"
+                      className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                    >
+                      <ArrowDown size={16} className="text-gray-700" />
+                    </button>
                     <GripVertical size={16} className="text-gray-600" />
                   </div>
                 )}

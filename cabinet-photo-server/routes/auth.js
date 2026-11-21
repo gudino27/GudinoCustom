@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const { userDb, getDb } = require("../db-helpers");
 const { authenticateUser } = require("../middleware/auth");
+const { sessionResponse, clearSessionCookie } = require("../utils/session-cookie");
 const { passwordResetLimiter, authStrictLimiter, publicApiLimiter } = require("../middleware/rate-limiters");
 const { emailTransporter } = require("../utils/email");
 const { validatePasswordComplexity } = require("../utils/password-validation");
@@ -69,8 +70,7 @@ router.post("/login", loginLimiter, async (req, res) => {
       );
     }
 
-    res.json({
-      token: result.token,
+    sessionResponse(req, res, result.token, {
       refreshToken,
       user: result.user,
       message: `Welcome, ${result.user.full_name || result.user.username}!`
@@ -82,13 +82,14 @@ router.post("/login", loginLimiter, async (req, res) => {
 
 router.post("/logout", authenticateUser, async (req, res) => {
   try {
-    const token = req.headers.authorization?.replace('Bearer ', '');
+    const token = req.sessionToken;
     const refreshToken = req.body?.refreshToken; // Optional - only sent from mobile app
 
     // Invalidate session token
     if (token) {
       await userDb.invalidateSession(token);
     }
+    clearSessionCookie(res);
 
     // Revoke refresh token if provided (mobile app only)
     if (refreshToken) {
@@ -288,10 +289,9 @@ router.post("/change-password-required", authStrictLimiter, async (req, res) => 
       [result.user.id, token, expiresAt.toISOString(), ipAddress, userAgent]
     );
 
-    res.json({
+    sessionResponse(req, res, token, {
       success: true,
       message: "Password changed successfully",
-      token,
       user: {
         id: result.user.id,
         username: result.user.username,

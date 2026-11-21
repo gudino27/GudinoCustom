@@ -4,8 +4,10 @@ import Navigation from "../ui/Navigation";
 import Footer from "../ui/Footer";
 import SEO from "../ui/SEO";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAnalytics } from '../../hooks/useAnalytics';
 
 const WhyChooseUs = () => {
+  useAnalytics('/why-choose-us');
   const { t } = useLanguage();
   
   return (
