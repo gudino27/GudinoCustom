@@ -93,3 +93,6 @@ yarn.lock
 
 # Build artifacts
 dist
+
+# Folders kept out of iCloud sync on the dev Mac
+*.nosync

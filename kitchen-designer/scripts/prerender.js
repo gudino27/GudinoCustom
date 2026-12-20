@@ -32,6 +32,7 @@ const crawlPolicy = require('./seo/crawl-policy');
 const { ROOT, loadSources, makeTranslator } = require('./seo/load');
 
 const BUILD = path.resolve(process.argv[2] || path.join(ROOT, 'build'));
+const API_URL = process.env.REACT_APP_API_URL || 'https://api.gudinocustom.com';
 const SHELL_MARKER = '<meta name="robots" content="noindex" data-app-shell="true">';
 
 // ---------------------------------------------------------------------------
@@ -187,10 +188,54 @@ const outputPath = (routePath, lang) => {
 };
 
 // ---------------------------------------------------------------------------
+// Published reviews
+// ---------------------------------------------------------------------------
+
+// The reviews customers left through the site (the same list the About page
+// shows), read once per build so AI assistants see real customer words. A
+// build never fails over them: if the API cannot be reached the section is
+// left out until the next deploy.
+async function loadReviews() {
+  try {
+    const response = await fetch(`${API_URL}/api/testimonials`, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const list = await response.json();
+    const clean = (s, max) => String(s || '').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+    return (Array.isArray(list) ? list : [])
+      .filter((r) => r && r.is_visible !== false && clean(r.message, 600) && clean(r.client_name, 60))
+      .map((r) => ({
+        name: clean(r.client_name, 60),
+        project: clean(r.project_type, 60),
+        rating: Math.max(1, Math.min(5, Number(r.rating) || 5)),
+        message: clean(r.message, 600)
+      }));
+  } catch (err) {
+    console.warn(`prerender: reviews left out of llms.txt (${err.message})`);
+    return [];
+  }
+}
+
+function reviewLines(reviews, t) {
+  if (!reviews.length) return [];
+  return [
+    `## ${t('llms.reviews')}`,
+    '',
+    t('llms.reviewsIntro'),
+    '',
+    ...reviews.map((r) => {
+      // "Kitchen Remodeling project", but "Commercial Project" stays as is
+      const project = r.project && !/\b(project|proyecto)\b/i.test(r.project) ? `${r.project} ${t('llms.reviewedProject')}` : r.project;
+      return `- ${r.rating}/5${project ? `, ${project}` : ''}. ${r.name}: "${r.message}"`;
+    }),
+    ''
+  ];
+}
+
+// ---------------------------------------------------------------------------
 // llms.txt
 // ---------------------------------------------------------------------------
 
-function buildLlmsTxt({ site, lang, t }) {
+function buildLlmsTxt({ site, lang, t, reviews }) {
   const { BUSINESS, SITE_URL } = site;
   const url = (p) => `${SITE_URL}${site.localizePath(p, lang)}`;
   const route = (p) => site.findPublicRoute(p);
@@ -212,17 +257,23 @@ function buildLlmsTxt({ site, lang, t }) {
     '',
     `- ${t('llms.location')}: ${site.formatAddress()}`,
     `- ${t('llms.serviceArea')}: ${t('llms.serviceAreaValue')}`,
+    `- ${t('llms.founded')}: ${BUSINESS.foundingDate}`,
+    `- ${t('llms.registration')}: ${t('llms.registrationValue', { ubi: BUSINESS.ubi })}`,
     `- ${t('llms.languages')}: ${t('llms.languagesValue')}`,
     `- ${t('llms.phoneEnglish')}: ${BUSINESS.phones.english.display}`,
     `- ${t('llms.phoneSpanish')}: ${BUSINESS.phones.spanish.display}`,
     `- ${t('contact.emailAddress')}: ${BUSINESS.email}`,
     `- ${t('contact.businessHours')}: ${t('contact.hours.weekdays')}; ${t('contact.hours.saturday')}; ${t('contact.hours.sunday')}`,
-    `- Instagram: ${BUSINESS.sameAs[0]}`,
+    `- Instagram: ${BUSINESS.instagram}`,
+    `- ${t('llms.googleProfile')}: ${BUSINESS.googleProfile}`,
+    '',
+    t('llms.notAffiliated'),
     '',
     `## ${t('llms.services')}`,
     '',
     ...site.SERVICES.map((s) => `- ${t(s.name)}: ${t(s.description)}`),
     '',
+    ...reviewLines(reviews, t),
     `## ${t('llms.quote')}`,
     '',
     site.faqEntries(t).find((f) => f.id === 'quote').answer,
@@ -260,6 +311,7 @@ async function main() {
   }
 
   const { translations, site } = await loadSources();
+  const reviews = await loadReviews();
 
   const siteUrl = site.SITE_URL;
   if (JSON.stringify(crawlPolicy.PUBLIC_PATHS.slice().sort()) !== JSON.stringify(site.PUBLIC_ROUTES.map((r) => r.path).sort())) {
@@ -296,7 +348,8 @@ async function main() {
       );
     }
 
-    written.push(writeFile(lang === 'es' ? 'es/llms.txt' : 'llms.txt', buildLlmsTxt({ site, lang, t })));
+    written.push(writeFile(lang === 'es' ? 'es/llms.txt' : 'llms.txt', buildLlmsTxt({ site, lang, t, reviews })));
+    if (lang === site.DEFAULT_LANGUAGE) fullText.push(...reviewLines(reviews, t));
   }
 
   if (missing.size) {
@@ -310,6 +363,7 @@ async function main() {
   written.push(writeFile('robots.txt', crawlPolicy.buildRobotsTxt()));
   written.push(writeFile('sitemap.xml', crawlPolicy.buildSitemapXml()));
 
+  console.log(`prerender: ${reviews.length} reviews in llms.txt`);
   console.log(`prerender: wrote ${written.length} files to ${path.relative(process.cwd(), BUILD) || '.'}`);
 }
 

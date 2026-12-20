@@ -3,6 +3,7 @@ const path = require('path');
 const { open } = require('sqlite');
 const bcrypt = require('bcryptjs');
 const { recalcAllWeeks } = require('./utils/weekly-overtime');
+const fs = require('fs');
 
 async function initializeDatabase() {
   console.log('Starting database initialization...\n');
@@ -80,6 +81,9 @@ async function initializeDatabase() {
 
     console.log(' Adding analytics sources and events...');
     await addAnalyticsInsights(db);
+
+    console.log(' Checking photo file paths...');
+    await repairMovedPhotoPaths(db);
 
     console.log('\n✅ Database initialization completed successfully!');
 
@@ -1389,6 +1393,24 @@ async function addInvoiceTables(db) {
 
 // Employee changes wait here as JSON until a manager decides. The first run also
 // moves overtime from the old 8-hours-a-shift split to 40 hours a week.
+// Changing a photo's category moved its file to the new category's folder,
+// but the row kept the old file_path, so the full-size image returned 404.
+// Points those rows at the file where it actually is. Only touches a row
+// whose recorded file is missing and whose file is in its category folder.
+async function repairMovedPhotoPaths(db) {
+  const uploads = path.join(__dirname, 'uploads');
+  const photos = await db.all('SELECT id, category, filename, file_path FROM photos');
+  for (const photo of photos) {
+    if (!photo.file_path || !photo.category || !photo.filename) continue;
+    const expected = `${photo.category}/${photo.filename}`;
+    if (photo.file_path.replace(/\\/g, '/') === expected) continue;
+    if (fs.existsSync(path.join(uploads, photo.file_path))) continue;
+    if (!fs.existsSync(path.join(uploads, expected))) continue;
+    await db.run('UPDATE photos SET file_path = ? WHERE id = ?', [expected, photo.id]);
+    console.log(`   Photo ${photo.id}: file_path now ${expected}`);
+  }
+}
+
 async function addTimeEntryApprovals(db) {
   const columns = await db.all('PRAGMA table_info(time_clock_entries)');
   if (columns.some((column) => column.name === 'pending_changes')) return;

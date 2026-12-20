@@ -124,6 +124,12 @@ const photoDb = {
       fields.push('category = ?');
       values.push(updates.category);
     }
+    // Set by PUT /api/photos/:id after it moves the file to the new
+    // category's folder; without it the row kept pointing at the old folder
+    if (updates.file_path !== undefined) {
+      fields.push('file_path = ?');
+      values.push(updates.file_path);
+    }
     if (updates.featured !== undefined) {
       fields.push('featured = ?');
       values.push(updates.featured ? 1 : 0);

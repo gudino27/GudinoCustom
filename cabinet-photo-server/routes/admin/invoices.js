@@ -535,7 +535,7 @@ router.post("/:id/send-sms", authenticateUser, adminOnly, async (req, res) => {
 
     const smsBody = `Hi ${clientName}, your invoice ${invoice.invoice_number
       .split("-")
-      .pop()} from Gudino Custom Cabinets is ready. Total: $${invoice.total_amount.toFixed(
+      .pop()} from Gudino Custom Woodworking is ready. Total: $${invoice.total_amount.toFixed(
       2
     )}. View online: ${viewLink}${message ? `. Message: ${message}` : ""}`;
 
@@ -1293,7 +1293,7 @@ router.post("/:id/send-reminder", authenticateUser, adminOnly, async (req, res) 
                 <p>Please contact us if you have any questions about this invoice.</p>
                 
                 <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; color: #6b7280; font-size: 14px;">
-                  <p>Gudino Custom Cabinets</p>
+                  <p>Gudino Custom Woodworking</p>
                   <p>Email: ${process.env.ADMIN_EMAIL}</p>
                   <p>Phone: ${process.env.ADMIN_PHONE || "(509) 790-3516"}</p>
                 </div>

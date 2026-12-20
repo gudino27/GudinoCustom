@@ -329,7 +329,7 @@ const Registration = () => {
             Complete Registration
           </h1>
           <p className="text-gray-300">
-            Welcome to Gudino Custom Cabinets
+            Welcome to Gudino Custom Woodworking
           </p>
         </div>
 

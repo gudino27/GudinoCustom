@@ -59,11 +59,11 @@ function generatePasswordResetLink(token) {
  */
 const emailTemplates = {
   en: {
-    subject: 'Invitation to Join Gudino Custom Cabinets',
+    subject: 'Invitation to Join Gudino Custom Woodworking',
     body: (data) => `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background-color: #2563eb; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-          <h1 style="margin: 0; font-size: 28px;">Welcome to Gudino Custom Cabinets!</h1>
+          <h1 style="margin: 0; font-size: 28px;">Welcome to Gudino Custom Woodworking!</h1>
         </div>
         
         <div style="background-color: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px;">
@@ -72,7 +72,7 @@ const emailTemplates = {
           </p>
           
           <p style="font-size: 16px; color: #374151; line-height: 1.6;">
-            You have been invited to create an account as a <strong>${data.role}</strong> for Gudino Custom Cabinets.
+            You have been invited to create an account as a <strong>${data.role}</strong> for Gudino Custom Woodworking.
           </p>
           
           <p style="font-size: 16px; color: #374151; line-height: 1.6;">
@@ -101,18 +101,18 @@ const emailTemplates = {
         </div>
         
         <div style="text-align: center; margin-top: 20px; padding: 20px; color: #9ca3af; font-size: 12px;">
-          <p>Gudino Custom Cabinets</p>
+          <p>Gudino Custom Woodworking</p>
           <p>This is an automated message. Please do not reply to this email.</p>
         </div>
       </div>
     `
   },
   es: {
-    subject: 'Invitación para Unirse a Gudino Custom Cabinets',
+    subject: 'Invitación para Unirse a Gudino Custom Woodworking',
     body: (data) => `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background-color: #2563eb; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-          <h1 style="margin: 0; font-size: 28px;">¡Bienvenido a Gudino Custom Cabinets!</h1>
+          <h1 style="margin: 0; font-size: 28px;">¡Bienvenido a Gudino Custom Woodworking!</h1>
         </div>
         
         <div style="background-color: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px;">
@@ -121,7 +121,7 @@ const emailTemplates = {
           </p>
           
           <p style="font-size: 16px; color: #374151; line-height: 1.6;">
-            Has sido invitado a crear una cuenta como <strong>${data.role}</strong> para Gudino Custom Cabinets.
+            Has sido invitado a crear una cuenta como <strong>${data.role}</strong> para Gudino Custom Woodworking.
           </p>
           
           <p style="font-size: 16px; color: #374151; line-height: 1.6;">
@@ -150,7 +150,7 @@ const emailTemplates = {
         </div>
         
         <div style="text-align: center; margin-top: 20px; padding: 20px; color: #9ca3af; font-size: 12px;">
-          <p>Gudino Custom Cabinets</p>
+          <p>Gudino Custom Woodworking</p>
           <p>Este es un mensaje automatizado. Por favor no respondas a este correo.</p>
         </div>
       </div>
@@ -163,10 +163,10 @@ const emailTemplates = {
  */
 const smsTemplates = {
   en: (data) => 
-    `Welcome to Gudino Custom Cabinets! You've been invited to create an account as ${data.role}. Complete your registration here: ${data.registrationLink} (Expires in 7 days)`,
+    `Welcome to Gudino Custom Woodworking! You've been invited to create an account as ${data.role}. Complete your registration here: ${data.registrationLink} (Expires in 7 days)`,
   
   es: (data) =>
-    `¡Bienvenido a Gudino Custom Cabinets! Has sido invitado a crear una cuenta como ${data.role}. Completa tu registro aquí: ${data.registrationLink} (Expira en 7 días)`
+    `¡Bienvenido a Gudino Custom Woodworking! Has sido invitado a crear una cuenta como ${data.role}. Completa tu registro aquí: ${data.registrationLink} (Expira en 7 días)`
 };
 
 /**

@@ -679,7 +679,7 @@ router.post("/api/admin/sms-routing/test/:messageType",authenticateUser,requireR
 
       const testMessage =
         message ||
-        `Test message for ${messageType} routing from Gudino Custom Cabinets! 🧪`;
+        `Test message for ${messageType} routing from Gudino Custom Woodworking! 🧪`;
       const result = await sendSmsWithRouting(messageType, testMessage);
       res.json({
         success: result.success,
@@ -703,7 +703,7 @@ router.post("/api/admin/test-sms",authenticateUser,requireRole(["super_admin"]),
 
       const { phone, message } = req.body;
       const testMessage =
-        message || "Test message from Gudino Custom Cabinets! 👋";
+        message || "Test message from Gudino Custom Woodworking! 👋";
       const testPhone = phone || process.env.ADMIN_PHONE || "+15095154089";
 
       console.log(" Testing SMS to:", testPhone);

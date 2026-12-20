@@ -151,7 +151,7 @@ const InvoiceViewer = () => {
                 {t('invoice.pageTitle', { number: invoice.invoice_number })}
               </h1>
               <p className="flex items-center gap-2 mt-1 " style={{fontWeight:'bold',color: 'rgba(255, 255, 255, 1)'}}>
-                Gudino Custom Cabinets
+                Gudino Custom Woodworking
               </p>
             </div>
             <div className="flex gap-3">

@@ -53,7 +53,7 @@ async function generatePdfWithRetry(htmlContent, options, maxRetries = 3) {
 function getInvoiceTranslations(language = "english") {
   const translations = {
     english: {
-      subject: "Invoice from Gudino Custom Cabinets",
+      subject: "Invoice from Gudino Custom Woodworking",
       greeting: "Hello",
       invoiceTitle: "Invoice",
       billTo: "Bill To",
@@ -76,10 +76,10 @@ function getInvoiceTranslations(language = "english") {
       questions:
         "If you have any questions about this invoice, please contact us",
       viewOnline: "View Invoice Online",
-      companyName: "Gudino Custom Cabinets",
+      companyName: "Gudino Custom Woodworking",
     },
     spanish: {
-      subject: "Factura de Gudino Custom Cabinets",
+      subject: "Factura de Gudino Custom Woodworking",
       greeting: "Hola",
       invoiceTitle: "Factura",
       billTo: "Facturar a",
@@ -102,7 +102,7 @@ function getInvoiceTranslations(language = "english") {
       questions:
         "Si tiene alguna pregunta sobre esta factura, por favor contáctenos",
       viewOnline: "Ver Factura en Línea",
-      companyName: "Gudino Custom Cabinets",
+      companyName: "Gudino Custom Woodworking",
     },
   };
 

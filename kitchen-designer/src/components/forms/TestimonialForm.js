@@ -6,10 +6,10 @@ import Navigation from '../ui/Navigation';
 import Footer from '../ui/Footer';
 import SEO from '../ui/SEO';
 import { announce } from '../ui/LiveRegion';
+import { BUSINESS } from '../../seo/site';
 import '../css/testimonial-form.css';
 
 
-const GOOGLE_PLACE_ID = 'ChIJRVHpJoQjmFQRV5JD2IPKyI4';
 
 const TestimonialForm = () => {
     const { token } = useParams();
@@ -268,7 +268,7 @@ const TestimonialForm = () => {
 
     // Open Google Reviews in new tab
     const handleOpenGoogleReviews = () => {
-        const googleReviewUrl = `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`;
+        const googleReviewUrl = BUSINESS.googleReviewUrl;
         window.open(googleReviewUrl, '_blank', 'noopener,noreferrer');
     };
 

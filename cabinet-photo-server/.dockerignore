@@ -106,3 +106,6 @@ tests/
 dist
 build
 .yarn-integrity
+
+# Folders kept out of iCloud sync on the dev Mac
+*.nosync

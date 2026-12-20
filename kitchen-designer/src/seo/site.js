@@ -3,8 +3,8 @@
 // every public page (scripts/prerender.js). The build loads this file on its
 // own as an ES module, so it must stay free of imports and JSX.
 //
-// Only facts the site already publishes belong in BUSINESS: they are repeated
-// in JSON-LD, llms.txt and the prerendered HTML that crawlers read.
+// Only real, confirmed facts belong in BUSINESS: they are repeated in JSON-LD,
+// llms.txt and the prerendered HTML that crawlers and AI assistants read.
 
 export const SITE_URL = 'https://gudinocustom.com';
 export const SITE_NAME = 'Gudino Custom Woodworking';
@@ -16,8 +16,9 @@ export const BUSINESS = {
   name: SITE_NAME,
   // websitePrivacy.commitment.content
   legalName: 'Gudino Custom Woodworking LLC',
-  // footer copyright and the SMS policy pages
-  alternateName: 'Gudino Custom Cabinets',
+  // Short name on the Google profile. Never "Gudino Cabinets": that is a
+  // different business (Gudino Cabinets, LLC, 3905 Independence Rd).
+  alternateName: 'Gudino Custom',
   // Contact page
   email: 'Info@gudinocustom.com',
   phones: {
@@ -36,12 +37,24 @@ export const BUSINESS = {
     { days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '07:00', closes: '17:00' },
     { days: ['Saturday'], opens: '08:00', closes: '17:00' }
   ],
-  // "throughout Washington" (home.heroDescription, seo.home.description)
-  areaServed: 'Washington',
+  // Confirmed by the owner (Dec 2026): work anywhere in these three states
+  areaServed: ['Washington', 'Oregon', 'Idaho'],
+  // Washington business registration (Secretary of State / L&I), year started
+  ubi: '605236119',
+  foundingDate: '2023',
+  // Google Business Profile to keep: "gudino custom woodworking LLC"
+  // (/g/11zx47dt9c). The review form opens its review link (from the
+  // profile's "Ask for reviews"), which opens the Maps app on phones.
+  googlePlaceId: 'ChIJZ_okZAsMW0ERCptQeiLg7mw',
+  googleReviewUrl: 'https://g.page/r/CQqbUHoi4O5sEBM/review',
+  googleProfile: 'https://www.google.com/maps/search/?api=1&query=Gudino%20Custom%20Woodworking%20LLC&query_place_id=ChIJZ_okZAsMW0ERCptQeiLg7mw',
   // InstagramFeed follow link
-  sameAs: ['https://www.instagram.com/gudinocustomwoodworking/'],
+  instagram: 'https://www.instagram.com/gudinocustomwoodworking/',
   logo: `${SITE_URL}/O.png`
 };
+// The same business elsewhere, so search engines and AI tie them together
+BUSINESS.sameAs = [BUSINESS.instagram, BUSINESS.googleProfile];
+const areaServedNodes = () => BUSINESS.areaServed.map((name) => ({ '@type': 'State', name }));
 
 export const formatAddress = () => {
   const a = BUSINESS.address;
@@ -177,7 +190,9 @@ function businessNode(t) {
       postalCode: a.postalCode,
       addressCountry: a.country
     },
-    areaServed: { '@type': 'State', name: BUSINESS.areaServed },
+    areaServed: areaServedNodes(),
+    foundingDate: BUSINESS.foundingDate,
+    identifier: { '@type': 'PropertyValue', propertyID: 'Washington UBI', value: BUSINESS.ubi },
     openingHoursSpecification: BUSINESS.hours.map((h) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: h.days,
@@ -212,7 +227,7 @@ function serviceNodes(t) {
     serviceType: t(s.name),
     description: t(s.description),
     provider: { '@id': BUSINESS_ID },
-    areaServed: { '@type': 'State', name: BUSINESS.areaServed }
+    areaServed: areaServedNodes()
   }));
 }
 
