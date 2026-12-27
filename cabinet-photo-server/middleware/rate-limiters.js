@@ -89,19 +89,43 @@ const authStrictLimiter = rateLimit({
 });
 
 /**
- * Password reset rate limiter
- * Prevents email enumeration and abuse
+ * Password reset email rate limiter
+ * Stops the forgot-password form being used to flood an inbox.
  *
- * Limits: 3 requests per hour per IP
- * Applies to: Forgot password, reset password endpoints
+ * Limits: 5 requests per hour per client IP
+ * Applies to: POST /api/auth/forgot-password
+ *
+ * The email request and the new-password form used to share one limit of 3
+ * an hour, so asking for the email twice and then saving the new password
+ * was refused as "too many attempts".
  */
 const passwordResetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // 3 attempts per hour
+  max: 5,
   message: { error: 'Too many password reset attempts, try again later' },
   standardHeaders: true,
   legacyHeaders: false,
-  skipSuccessfulRequests: false // Count all requests, even successful ones
+  keyGenerator: designLinkClientKey,
+  validate: { trustProxy: false }
+});
+
+/**
+ * New password form rate limiter
+ * The reset token is long and random, so this only stops floods; a
+ * successful reset does not count.
+ *
+ * Limits: 10 requests per 15 minutes per client IP
+ * Applies to: POST /api/auth/reset-password
+ */
+const passwordResetSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  message: { error: 'Too many password reset attempts, try again in 15 minutes' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: designLinkClientKey,
+  validate: { trustProxy: false }
 });
 
 /**
@@ -143,6 +167,7 @@ module.exports = {
   globalLimiter,
   authStrictLimiter,
   passwordResetLimiter,
+  passwordResetSubmitLimiter,
   publicApiLimiter,
   designLinkPublicLimiter,
   isDesignLinkPath,

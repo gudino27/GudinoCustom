@@ -7,7 +7,7 @@ const rateLimit = require("express-rate-limit");
 const { userDb, getDb } = require("../db-helpers");
 const { authenticateUser } = require("../middleware/auth");
 const { sessionResponse, clearSessionCookie } = require("../utils/session-cookie");
-const { passwordResetLimiter, authStrictLimiter, publicApiLimiter } = require("../middleware/rate-limiters");
+const { passwordResetLimiter, passwordResetSubmitLimiter, authStrictLimiter, publicApiLimiter } = require("../middleware/rate-limiters");
 const { emailTransporter } = require("../utils/email");
 const { validatePasswordComplexity } = require("../utils/password-validation");
 const { handleError } = require("../utils/error-handler");
@@ -195,7 +195,7 @@ router.post("/forgot-password", passwordResetLimiter, async (req, res) => {
     handleError(error, "Failed to process password reset request", res, 500);
   }
 });
-router.post("/reset-password", passwordResetLimiter, async (req, res) => {
+router.post("/reset-password", passwordResetSubmitLimiter, async (req, res) => {
   try {
     const { token, password } = req.body;
     if (!token || !password) {
